@@ -1,5 +1,6 @@
 """Train a small reproducible project-outcome model and write an offline report."""
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -71,13 +72,43 @@ def render(report, path):
     path.write_text(template.replace("/*REPORT_DATA*/null", encoded), encoding="utf-8")
 
 
-def main():
+def export_csv(report, path):
+    """Write one held-out prediction per row, with SHAP values in log-odds."""
+    names = [feature.lower().replace(" ", "_") for feature in report["features"]]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow([
+            "seed", "project_id", "outcome", "probability", "bias", "margin",
+            *names, *(f"shap_{name}" for name in names),
+        ])
+        for row in report["rows"]:
+            writer.writerow([
+                report["seed"], row["id"], row["label"], row["score"],
+                row["bias"], row["margin"], *row["kpis"], *row["impact"],
+            ])
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=SEED)
-    parser.add_argument("--output", type=Path, default=ROOT / "examples" / "inspection.html")
-    args = parser.parse_args()
+    parser.add_argument("--output", type=Path, default=ROOT / "examples" / "inspection.html",
+                        help="Destination of the offline HTML report")
+    parser.add_argument("--csv", type=Path, metavar="PATH",
+                        help="Also export held-out scores, indicators and SHAP values")
+    args = parser.parse_args(argv)
+    if not 0 <= args.seed <= 2**31 - 1:
+        parser.error("--seed must be between 0 and 2147483647")
+    if args.csv and args.csv.resolve() == args.output.resolve():
+        parser.error("--csv and --output must use different files")
+    for path in (args.output, args.csv):
+        if path and path.resolve() in {ROOT / "report.html", ROOT / "train.py"}:
+            parser.error(f"refusing to overwrite source file: {path}")
     report = explain(args.seed)
     render(report, args.output)
+    if args.csv:
+        export_csv(report, args.csv)
+        print(args.csv)
     n = len(report["rows"])
     hits = sum((r["score"] >= .5) == r["label"] for r in report["rows"])
     print(f"Seed {args.seed} | {n} synthetic test cases | {hits} correct at 0.50")
