@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project outcomes · Model explorer</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142d38;--sub:#475f68;--teal:#00766e;--rust:#b64626;--line:#d9e1df;--paper:#f4f7f4}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1150px;margin:auto;padding:28px 30px}
+header,nav,.flex,.legend{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{margin-bottom:28px;border-bottom:1px solid #c5d2cf;padding-bottom:16px}
+.brand{font-weight:750;letter-spacing:-.3px;font-size:17px}
+.brand i{display:inline-block;width:12px;height:16px;vertical-align:-2px;background:var(--teal);border-radius:2px;box-shadow:7px -5px 0 #68b8a8;margin-right:17px}
+.tag,.label,small{font:700 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.1px;color:var(--sub)}
+.tag{background:#e6eee9;padding:5px 10px;border-radius:5px}
+h1,h2,h3,p{margin:0}h1{font:500 clamp(32px,4vw,46px)/1.14 Georgia,serif;letter-spacing:-1.4px}
+p{color:var(--sub);margin-top:7px}h2{font-size:20px;letter-spacing:-.5px}h3{font-size:16px}
+nav{margin:22px 0 16px}
+button,select{font:inherit;font-weight:550;padding:9px 13px;border:1px solid #bbc9c7;border-radius:7px;background:#fff;color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--teal);background:#eaf5f0}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #21857f;outline-offset:3px}
+nav div{display:flex;gap:8px}
+.board{display:grid;grid-template-columns:1fr 2.1fr;gap:16px;align-items:stretch}
+aside,section,details{border:1px solid var(--line);border-radius:14px;background:white;padding:22px}
+aside{background:var(--ink);color:white;display:flex;flex-direction:column;gap:18px;border:0}
+aside p,aside small{color:#c4d7dc}aside b{font-weight:580}
+.score{font-size:58px;letter-spacing:-2px;line-height:1.16;font-weight:580}
+.track{height:7px;background:#47606c;position:relative;border-radius:5px;margin:16px 0 7px}
+#fill{height:100%;background:#6ae0c2;border-radius:5px}
+#marker{position:absolute;top:-5px;width:2px;height:17px;background:white}
+dl{margin:0}dl div{display:flex;justify-content:space-between;border-bottom:1px solid #39535d;padding:10px 0}
+dd{margin:0;font-weight:600}dt{color:#c4d7dc}
+input{width:100%;accent-color:#81e4c9;margin:10px 0 0}
+#insight{font-size:14px;min-height:44px}
+.legend{font-size:12px;color:var(--sub);margin:16px 0 4px}
+.neg{color:var(--rust)}.pos{color:var(--teal)}
+.k{display:grid;grid-template-columns:168px 36px 1fr 62px;align-items:center;gap:8px;min-height:37px;font-size:14px}
+.k b{text-align:right;font-size:13px;font-family:ui-monospace,monospace}
+.k em{font-style:normal;color:var(--sub);text-align:right;padding-right:7px}
+.axis{height:100%;display:flex;align-items:center;position:relative;background:linear-gradient(90deg,transparent calc(50% - .5px),#aababd calc(50% - .5px),#aababd calc(50% + .5px),transparent calc(50% + .5px))}
+.bar{position:absolute;height:15px;border-radius:2px;background:currentColor}
+.note{font-size:13px;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0;gap:12px}
+.stats div{padding-left:16px;border-left:2px solid #c4d8d0}
+.stats strong{font-size:25px;display:block;line-height:1.3}
+.stats p{font-size:13px;margin:0}
+details{padding:14px 20px;margin-bottom:12px}
+summary{font-weight:650;cursor:pointer}
+details p,footer{font-size:13px;color:var(--sub)}
+@media(max-width:850px){.board{grid-template-columns:1fr}main{padding:18px}.k{grid-template-columns:145px 30px 1fr 56px}.stats{grid-template-columns:1fr 1fr}aside{gap:12px}.score{font-size:46px}}
+@media(max-width:500px){main{padding:15px 12px}.k{grid-template-columns:minmax(95px,1.2fr) 23px minmax(66px,1fr) 49px;font-size:12px;gap:4px;min-height:42px}.k b{font-size:11px}.k em{padding:0}.tag{font-size:10px}section,aside{padding:16px}button,select{padding:9px;font-size:14px}nav{gap:10px}header{gap:8px}.stats strong{font-size:21px}.stats div{padding-left:9px}}
+</style>
+<main>
+<header><div class="brand"><i></i>Project outcomes</div><span class="tag">Synthetic data · XGBoost + SHAP</span></header>
+<h1>What drove the prediction?</h1>
+<p id="summary">Explore a held-out project and see how eight indicators influenced its score.</p>
+<nav aria-label="Choose a test project">
+<div><button id="prev" aria-label="Previous case">←</button><select id="pick" aria-label="Project"></select><button id="next" aria-label="Next case">→</button></div>
+<div><button id="mistake">Inspect a mistake</button><button id="near">Closest call</button></div>
+</nav>
+<div class="board">
+<aside>
+<div aria-live="polite"><small>Predicted success</small><div class="score" id="score"></div>
+<div class="track"><div id="fill"></div><div id="marker"></div></div>
+<p id="verdict"></p></div>
+<dl><div><dt>Prediction</dt><dd id="pred"></dd></div><div><dt>Simulated outcome</dt><dd id="observed"></dd></div></dl>
+<div><label class="flex" for="cut">Decision threshold <b id="cutText"></b></label>
+<input type="range" id="cut" min="5" max="95" step="5" value="50">
+<p style="font-size:13px">Move the threshold to change the decision. The underlying model score stays fixed.</p></div>
+</aside>
+<section>
+<div class="flex"><h2>Feature contributions</h2><small>SHAP · log-odds</small></div>
+<p id="insight"></p>
+<div class="legend"><span>Indicator &amp; score / 100</span><span><b class="neg">← Lower</b> &nbsp; · &nbsp; <b class="pos">Higher →</b></span></div>
+<div id="impact"></div>
+<p class="note" id="equation"></p>
+</section>
+</div>
+<section class="stats" aria-label="Test set performance" aria-live="polite">
+<div><small>Correct calls</small><strong id="hits"></strong><p>At this threshold</p></div>
+<div><small>False positives</small><strong id="fp"></strong><p>Overoptimistic calls</p></div>
+<div><small>False negatives</small><strong id="fn"></strong><p>Missed successes</p></div>
+<div><small>Brier score</small><strong id="brier"></strong><p id="baseline"></p></div>
+</section>
+<details><summary>How to read this experiment</summary>
+<p id="method"></p><p>SHAP contributions from the trees add to the base value in log-odds. Applying the logistic function gives the score. A positive contribution pushes the estimate upward. The effects describe this model and do not establish causality.</p>
+<p>The Brier score is the mean squared error of the probabilities. Lower is better. The comparison model predicts the training success rate for every case. Neither score changes when you move the threshold.</p>
+</details>
+<footer>Educational simulation · No real project records · All calculations stay in this browser.</footer>
+</main>
+<script>
+const report=/*REPORT_DATA*/null;
+const el=id=>document.getElementById(id);
+if (!report) {
+  el('summary').textContent='Open examples/inspection.html for the working report, or run python train.py to build it.';
+} else {
+  const {rows,features}=report, n=rows.length;
+  const label=v=>v?'Success':'Unsuccessful';
+  const signed=v=>(v>0?'+':'')+v.toFixed(3);
+  const threshold=()=>Number(el('cut').value)/100;
+  let index=0;
+  rows.forEach((r,i)=>el('pick').add(new Option('Project '+String(r.id).padStart(3,'0'),i)));
+  el('method').textContent='Seed '+report.seed+' produced '+(report.train+n)+' fictional project records. Training used '+report.train+' cases. The explorer shows all '+n+' held-out records. Indicators run from 0 to 100. Higher inputs represent healthier conditions.';
+  el('baseline').textContent='Constant baseline '+report.baseline_brier.toFixed(3);
+  el('brier').textContent=report.brier.toFixed(3);
+  function render(i) {
+    index=(i+n)%n;
+    const r=rows[index], t=threshold(), predicted=Number(r.score>=t);
+    el('pick').value=index;
+    el('score').textContent=(100*r.score).toFixed(1)+'%';
+    el('fill').style.width=100*r.score+'%';
+    el('marker').style.left=100*t+'%';
+    el('pred').textContent=label(predicted);
+    el('observed').textContent=label(r.label);
+    el('verdict').textContent=predicted===r.label?'Correct at this threshold':predicted?'False positive':'False negative';
+    el('cutText').textContent=Math.round(100*t)+'%';
+    const order=features.map((name,j)=>({name,input:r.kpis[j],v:r.impact[j]})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+    const top=order[0], scale=Math.max(0.001,Math.abs(top.v));
+    el('insight').textContent=top.name+' had the largest effect. A score of '+top.input+' shifted the estimate '+(top.v<0?'down':'up')+' by '+Math.abs(top.v).toFixed(2)+' log-odds.';
+    el('impact').replaceChildren();
+    for(const a of order){
+      const row=document.createElement('div'), sign=a.v<0?'neg':'pos';
+      row.className='k';
+      row.innerHTML='<span></span><em></em><div class="axis"><i class="bar '+sign+'"></i></div><b class="'+sign+'"></b>';
+      row.querySelector('span').textContent=a.name;
+      row.querySelector('em').textContent=a.input;
+      row.querySelector('b').textContent=signed(a.v);
+      const bar=row.querySelector('i');
+      bar.style[a.v<0?'right':'left']='50%';
+      bar.style.width=(48*Math.abs(a.v)/scale)+'%';
+      el('impact').append(row);
+    }
+    el('equation').textContent='Base '+r.bias.toFixed(3)+'  ·  Combined effect '+signed(r.margin-r.bias)+'  ·  Final log-odds '+r.margin.toFixed(3);
+    const fp=rows.filter(x=>x.score>=t&&!x.label).length;
+    const fn=rows.filter(x=>x.score<t&&x.label).length;
+    el('fp').textContent=fp; el('fn').textContent=fn; el('hits').textContent=(n-fp-fn)+' / '+n;
+    el('mistake').disabled=(fp+fn===0);
+  }
+  el('prev').onclick=()=>render(index-1);
+  el('next').onclick=()=>render(index+1);
+  el('cut').oninput=()=>render(index);
+  el('pick').onchange=e=>render(Number(e.target.value));
+  el('mistake').onclick=()=>{
+    for(let k=1;k<=n;k++){
+      const i=(index+k)%n;
+      if(Number(rows[i].score>=threshold())!==rows[i].label) {render(i);break;}
+    }
+  };
+  el('near').onclick=()=>render(rows.reduce((a,r,i)=>Math.abs(r.score-threshold())<Math.abs(rows[a].score-threshold())?i:a,0));
+  render(0);
+}
+</script>
+</html>
